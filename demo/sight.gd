@@ -11,6 +11,10 @@ signal viewshed_ready(image: Image, rect: Rect2)
 const INTERVAL := 0.2  # wall-clock seconds between line of sight queries
 const VIEWSHED_RADIUS := 9000.0
 const VIEWSHED_RESOLUTION := 256
+## Drawn over the terrain where the UAV would be seen; the rest and the water keep their look.
+const SEEN_COLOR := Color(1.0, 0.42, 0.08, 0.34)
+const EDGE_COLOR := Color(1.0, 0.5, 0.1, 0.85)
+const PICTURE_SIZE := 1024
 
 var terrain: GeoTerrain
 var eye := Vector3.ZERO  # global eye position of the post
@@ -146,17 +150,49 @@ func compute_viewshed() -> void:
 
 func _viewshed_job(package: GeoTerrainPackage, local_eye: Vector3, height: float, started: int) -> void:
 	var image := GeoVisibility.viewshed(package, local_eye, VIEWSHED_RADIUS, height, VIEWSHED_RESOLUTION)
-	_viewshed_done.call_deferred(image, (Time.get_ticks_usec() - started) / 1000.0)
+	var ms := (Time.get_ticks_usec() - started) / 1000.0
+	_viewshed_done.call_deferred(image, viewshed_picture(package, image, local_eye), ms)
 
 
-func _viewshed_done(image: Image, ms: float) -> void:
+## The seen area as a light tint with a sharp outline. The viewshed's pixels are about 70 m wide; interpolating them
+## gives smooth borders instead of steps.
+static func viewshed_picture(package: GeoTerrainPackage, viewshed: Image, local_eye: Vector3) -> Image:
+	var n := viewshed.get_width()
+	var seen := PackedByteArray()
+	seen.resize(n * n)
+	var data := viewshed.get_data()  # two bytes per pixel: visible, inside the radius
+	var pixel := 2.0 * VIEWSHED_RADIUS / n
+	for i in n * n:
+		if data[2 * i] == 0 or data[2 * i + 1] == 0:
+			continue
+		if package.water:
+			var x := local_eye.x - VIEWSHED_RADIUS + (i % n + 0.5) * pixel
+			var z := local_eye.z - VIEWSHED_RADIUS + (i / n + 0.5) * pixel
+			if package.contains(x, z) and package.water_at(x, z) > 0.5:
+				continue
+		seen[i] = 255
+	var smooth := Image.create_from_data(n, n, false, Image.FORMAT_L8, seen)
+	smooth.resize(PICTURE_SIZE, PICTURE_SIZE, Image.INTERPOLATE_CUBIC)
+	var level := smooth.get_data()
+	var fill := PackedByteArray([SEEN_COLOR.r8, SEEN_COLOR.g8, SEEN_COLOR.b8, SEEN_COLOR.a8])
+	var edge := PackedByteArray([EDGE_COLOR.r8, EDGE_COLOR.g8, EDGE_COLOR.b8, EDGE_COLOR.a8])
+	var out := PackedByteArray()
+	out.resize(PICTURE_SIZE * PICTURE_SIZE * 4)
+	for i in level.size():
+		if level[i] > 105:
+			var c := edge if level[i] < 160 else fill
+			for k in 4:
+				out[4 * i + k] = c[k]
+	return Image.create_from_data(PICTURE_SIZE, PICTURE_SIZE, false, Image.FORMAT_RGBA8, out)
+
+
+func _viewshed_done(image: Image, colors: Image, ms: float) -> void:
 	_thread.wait_to_finish()
 	_thread = null
 	viewshed_busy = false
 	last_viewshed = image
 	last_viewshed_rect = terrain.viewshed_rect(eye, VIEWSHED_RADIUS)
 	last_viewshed_ms = ms
-	var colors := GeoVisibility.viewshed_colors(image, Color(0.15, 0.9, 0.25, 0.4), Color(0.9, 0.15, 0.1, 0.22))
 	if viewshed_on:
 		terrain.set_overlay(colors, last_viewshed_rect)
 	viewshed_ready.emit(colors, last_viewshed_rect)

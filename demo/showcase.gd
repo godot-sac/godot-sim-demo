@@ -10,8 +10,8 @@ extends Node3D
 ##
 ## Options after `--`:
 ##   --port N            DIS port (default 3000; --check uses 3290 unless given). Multicast 239.1.2.3, exercise 1.
-##   --terrain PACKAGE   terrain package: 10km (default, res://terrain/uskudar_10km), 60km (res://terrain/uskudar)
-##                       or a package directory
+##   --terrain PACKAGE   terrain package: 10km (res://terrain/uskudar_10km), 60km (res://terrain/uskudar; the
+##                       default when it is installed) or a package directory
 ##   --no-layers         terrain without buildings, trees and roads (slower computers)
 ##   --no-vsync          draw as fast as possible (frame time measurements)
 ##   --time-scale X      simulation speed (1 to 16)
@@ -32,8 +32,8 @@ const PACKAGES := {"10km": "res://terrain/uskudar_10km", "60km": "res://terrain/
 const OPTIONS := ["port", "terrain", "no-layers", "no-vsync", "time-scale", "record", "replay", "viewshed", "seconds",
 		"screenshot", "tour", "capture", "check", "report"]
 const DEFAULT_RECORDING := "user://showcase.pcapng"
-const SUN_ELEVATION := 28.0
-const SUN_AZIMUTH := 220.0
+const SUN_ELEVATION := 34.0
+const SUN_AZIMUTH := 205.0
 const TRAIL_INTERVAL := 2.0
 const REPLAY_SPEEDS := [0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0]
 ## --tour: [seconds after the start (wall clock), key, shift]. Fast-forwards the first three minutes of the route at
@@ -49,15 +49,20 @@ const TOUR_END := 44.0
 const CAPTURE_FPS := 15.0
 ## Frame times kept for the statistics printed at the end (the latest ones; about 10 minutes at 300 fps).
 const FRAME_HISTORY := 200000
-const HELP := """Tab / Shift+Tab   camera on next / previous unit (UAV first)
-Left drag         orbit                      Wheel   zoom
-[  ]              simulation slower / faster
-V                 viewshed of the air defence post for the UAV's height
-M                 large / small map          (map: drag pans, wheel zooms)
-R                 start / stop recording DIS traffic (%s)
-P                 playback of the last recording / back to live
-  in playback:    Space play / pause, Left / Right 10 s, Up / Down speed, Home start
-F12               screenshot                 F1      this help        Esc   quit
+## The line that is always on the screen; C shows the full notices.
+const CREDITS := "© OpenStreetMap contributors (ODbL), Overture Maps · Copernicus DEM © DLR / Airbus, Sentinel-2 · " \
+		+ "ESA WorldCover · ETH canopy height · GHSL     C  full credits"
+## Key, tab, what it does; the last line is a note.
+const HELP := """Tab / Shift+Tab\tcamera on the next / previous unit (UAV first)
+Left drag, wheel\torbit, zoom (over the map: pan, zoom the map)
+[  ]\tsimulation slower / faster
+V\tviewshed of the air defence post for the UAV's height
+M\tlarge / small map
+R\tstart / stop recording DIS traffic (%s)
+P\tplayback of the last recording / back to live
+Space, arrows, Home\tin playback: pause, 10 s back / on, speed, start
+C\tcredits of the map data and models
+F1, F12, Esc\tthis help, screenshot, quit
 user:// is Godot's user data folder of this project; the console prints the full paths."""
 
 @onready var origin: DisGeoOrigin = $DisGeoOrigin
@@ -69,8 +74,7 @@ user:// is Godot's user data folder of this project; the console prints the full
 @onready var replay_manager: DisEntityManager = $Replay/ReplayManager
 @onready var player: DisPlayer = $Replay/DisPlayer
 @onready var camera: ShowcaseOrbitCamera = $Camera
-@onready var info: Label = $HUD/Info
-@onready var banner: Label = $HUD/Banner
+@onready var hud: ShowcaseHud = $HUD/Hud
 
 var aircraft: JSBSimAircraft
 var uav_visual: Node3D
@@ -146,13 +150,13 @@ func _ready() -> void:
 	_setup_sight()
 	map.route = route
 	_update_map()
-	map.map.zoom_to_content.call_deferred(20.0)  # once the panel has its size
+	map.fit.call_deferred()  # once the panel has its size
 
-	$HUD/Help.text = HELP % DEFAULT_RECORDING
-	$HUD/Attribution.text = "\n".join(terrain.attribution()) + "\nDIS enumerations: SISO-REF-010, reprinted with " \
-			+ "permission from SISO Inc.  Symbols: MIL-STD-2525D (godot-milsymbol, after milsymbol).  Flight model: " \
+	hud.set_help(HELP % DEFAULT_RECORDING)
+	hud.set_credits(CREDITS, "\n".join(terrain.attribution()) + "\nDIS enumerations: SISO-REF-010, reprinted with "
+			+ "permission from SISO Inc.  Symbols: MIL-STD-2525D (godot-milsymbol, after milsymbol).  Flight model: "
 			+ "JSBSim %s (LGPL-2.1)." % ("TUAV, a generic small UAV" if aircraft.aircraft == "TUAV"
-			else "J3Cub, standing in for a UAV")
+			else "J3Cub, standing in for a UAV"))
 	_targets = [aircraft as Node3D]
 	for u in units:
 		_targets.append(u)
@@ -190,7 +194,7 @@ func _load_terrain() -> bool:
 	if _options.get("terrain") is bool:
 		_fail("--terrain needs a value: 10km, 60km or a package folder")
 		return false
-	var candidates: Array = [PACKAGES.get(wanted, wanted)] if wanted != "" else PACKAGES.values()
+	var candidates: Array = [PACKAGES.get(wanted, wanted)] if wanted != "" else ["res://terrain/uskudar", "res://terrain/uskudar_10km"]
 	terrain.auto_layers = not _options.has("no-layers")
 	for p: String in candidates:
 		if p != "" and FileAccess.file_exists(p.path_join("terrain.json")):
@@ -276,7 +280,13 @@ static func uav_flight_model() -> String:
 
 ## Camera distance at which the UAV fills about the same part of the picture with either model.
 func _uav_view_distance() -> float:
-	return 90.0 * uav_visual.scale.x
+	return 36.0 * uav_visual.scale.x
+
+
+## Scale of the UAV model for an entity of the UAV's type (a replay, another showcase); 0 for all others.
+func _uav_scale_of(entity: DisRemoteEntity) -> float:
+	var is_uav := entity.get_entity_type() == PackedInt32Array(ShowcaseScenario.UAV.entity_type)
+	return uav_visual.scale.x if is_uav else 0.0
 
 
 ## The UAV: JSBSimAircraft in the air on the route, its autopilot and DIS entity.
@@ -423,34 +433,44 @@ func _update_map() -> void:
 
 
 func _update_hud() -> void:
-	var lines := PackedStringArray()
 	if replaying:
-		lines.append("PLAYBACK  %s / %s  ×%s  %s" % [_clock(player.get_position()), _clock(player.get_duration()),
-				player.speed, "playing" if player.is_playing() else "paused"])
-		lines.append("Recording: %s" % _shown(recording_path))
-		lines.append("Replayed entities: %d (translucent)" % replay_manager.get_entity_count())
+		var at := player.get_position()
+		var duration := player.get_duration()
+		hud.show_flight("Playback", _shown(recording_path), [["POSITION", _clock(at)], ["LENGTH", _clock(duration)],
+				["SPEED", "×%s" % player.speed], ["ENTITIES", str(replay_manager.get_entity_count())]],
+				"playing" if player.is_playing() else "paused", at / maxf(duration, 0.001))
+		hud.show_status("P  back to live", "")
 	else:
 		var fdm := aircraft.get_fdm()
 		var agl := aircraft.position.y - terrain.height_at(aircraft.position.x, aircraft.position.z)
 		var g := terrain.global_to_geodetic(aircraft.position)
-		lines.append("UAV-1  %s  alt %.0f m  AGL %.0f m  IAS %.0f kt  hdg %03.0f°" % [GeoMath.geodetic_to_mgrs(g[0],
-				g[1]), g[2], agl, fdm.get_property("velocities/vc-kts"), fposmod(fdm.get_property("attitude/psi-deg"), 360.0)])
-		lines.append("Autopilot: waypoint %d/%d, %.1f km to go, cross-track %.0f m; %d reached" % [
-				autopilot.get_active_waypoint() + 1, autopilot.get_waypoint_count(),
-				autopilot.get_distance_to_waypoint() / 1000.0, autopilot.get_cross_track_error(), waypoints_reached])
-		lines.append("Time %s  ×%s" % [_clock(game_time), time_scale])
-		lines.append("DIS 239.1.2.3:%d  sent %d (UAV)  remote entities %d" % [network.port,
-				uav_entity.get_published_count(), manager.get_entity_count()])
-		lines.append("Recording: " + ("● %s, %d packets, %s" % [recording_path.get_file(), recorder.get_packet_count(),
-				_clock(recorder.get_elapsed())] if recorder.is_recording() else "off (R)"))
+		hud.show_flight(uav_entity.marking, GeoMath.geodetic_to_mgrs(g[0], g[1]), [
+				["AIRSPEED kt", "%.0f" % fdm.get_property("velocities/vc-kts")], ["ALTITUDE m", "%.0f" % g[2]],
+				["AGL m", "%.0f" % agl],
+				["HEADING", "%03.0f°" % fposmod(fdm.get_property("attitude/psi-deg"), 360.0)]],
+				"Autopilot to waypoint %d of %d, %.1f km to go" % [autopilot.get_active_waypoint() + 1,
+				autopilot.get_waypoint_count(), autopilot.get_distance_to_waypoint() / 1000.0], _leg_progress())
+		hud.show_status("%s  ×%s     DIS :%d  %d own, %d remote     F1 help" % [_clock(game_time), time_scale,
+				network.port, own_forces.get_child_count() + 1, manager.get_entity_count()],
+				"● REC %s" % _clock(recorder.get_elapsed()) if recorder.is_recording() else "")
 	if sight.result.has("visible"):
-		lines.append("R-AD → UAV: %s, %.1f km; in view %.0f %% of the time%s" % [
-				"IN VIEW" if sight.result.visible else "hidden by " + str(sight.result.obstacle),
-				sight.result.from.distance_to(sight.result.to) / 1000.0, 100.0 * sight.exposure(),
-				("  viewshed %.0f ms" % sight.last_viewshed_ms) if sight.viewshed_on else ""])
-	lines.append("F1 help")
-	info.text = "\n".join(lines)
-	banner.text = _message if _now() < _message_until else ""
+		var seen: bool = sight.result.visible
+		hud.show_sight("SEEN" if seen else "HIDDEN", "%s air defence post, %.1f km (%.0f %% of the time)" % [
+				"by the" if seen else "behind a %s from the" % sight.result.obstacle if sight.result.obstacle != "terrain"
+				else "behind the terrain from the", sight.result.from.distance_to(sight.result.to) / 1000.0,
+				100.0 * sight.exposure()], seen)
+	else:
+		hud.show_sight("", "", false)
+	hud.show_message(_message if _now() < _message_until else "")
+
+
+## How much of the present leg is behind the UAV, 0..1.
+func _leg_progress() -> float:
+	var i := autopilot.get_active_waypoint()
+	if i < 0 or i >= route.size():
+		return 0.0
+	var leg := route[posmod(i - 1, route.size())].distance_to(route[i])
+	return 1.0 - autopilot.get_distance_to_waypoint() / maxf(leg, 1.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -487,9 +507,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			camera.target = t
 			if t == aircraft:
 				camera.distance = _uav_view_distance()
+				camera.pitch = -0.3
 			else:  # from above the roofs around a unit in the streets
-				camera.distance = 160.0
-				camera.pitch = minf(camera.pitch, -0.5)
+				camera.distance = 55.0
+				camera.look_from_open_side(t)
 			camera.snap()
 		KEY_BRACKETLEFT:
 			set_time_scale(time_scale * 0.5)
@@ -513,7 +534,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				_enter_replay()
 		KEY_F1:
-			$HUD/Help.visible = not $HUD/Help.visible
+			hud.toggle_help()
+		KEY_C:
+			hud.toggle_credits()
 		KEY_F12:
 			_screenshot("user://showcase_%s.png" % Time.get_datetime_string_from_system().replace(":", "-"))
 		KEY_ESCAPE:
@@ -624,6 +647,7 @@ func _on_replay_appeared(entity: DisRemoteEntity) -> void:
 	var visual := ShowcaseUnitVisual.new()
 	visual.name = "Visual"
 	visual.terrain = terrain
+	visual.uav_scale = _uav_scale_of(entity)
 	visual.setup(entity.get_entity_type(), entity.get_force_id(), entity.get_marking(), sidc, true)
 	entity.add_child(visual)
 	var id := "replay/%s" % entity.get_entity_id()
@@ -650,6 +674,7 @@ func _on_remote_appeared(entity: DisRemoteEntity) -> void:
 	var visual := ShowcaseUnitVisual.new()
 	visual.name = "Visual"
 	visual.terrain = terrain
+	visual.uav_scale = _uav_scale_of(entity)
 	visual.setup(entity.get_entity_type(), entity.get_force_id(), entity.get_marking(),
 			_type_info(entity.get_entity_type(), entity.get_force_id()).sidc)
 	entity.add_child(visual)

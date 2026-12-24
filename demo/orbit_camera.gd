@@ -7,7 +7,7 @@ var target: Node3D
 var yaw := 0.6
 var pitch := -0.3
 var distance := 120.0
-var min_distance := 15.0
+var min_distance := 6.0
 var max_distance := 30000.0
 ## The orbit centre follows the target's heading (chase view) when true.
 var follow_heading := false
@@ -20,6 +20,21 @@ func snap() -> void:
 	if target:
 		_center = target.global_position
 	_apply()
+
+
+## Turns to a direction from which nothing hides `node` (a unit between buildings): as low as possible, and as close to
+## the present direction as possible.
+func look_from_open_side(node: Node3D) -> void:
+	var at := node.global_position + Vector3.UP * 2.5
+	for p: float in [-0.48, -0.62, -0.8, -1.0, -1.25]:
+		for k in 12:
+			var y := yaw + (1 if k % 2 else -1) * ((k + 1) / 2) * TAU / 12.0
+			var dir := Vector3(sin(y) * cos(p), -sin(p), cos(y) * cos(p))
+			if terrain == null or not terrain.raycast(at, dir, distance * 1.15).hit:
+				yaw = y
+				pitch = p
+				return
+	pitch = -1.25
 
 
 func _unhandled_input(event: InputEvent) -> void:

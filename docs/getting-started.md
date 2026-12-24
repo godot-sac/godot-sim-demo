@@ -71,8 +71,9 @@ Bosphorus, and a tactical map in the lower right corner. Buildings, trees and ro
 during the first seconds. The red air defence post (R-AD on the map) east of the Çamlıca hills watches the UAV: its
 line of sight is red while it can see the UAV, and yellow up to the hill, building or tree that hides it (then
 dashed on the map). For most of the first three minutes the UAV is over the Bosphorus, hidden behind the hills;
-press `]` a few times to get to the eastern part of the loop sooner. The data attributions are at the bottom left. The units,
-the post and the exercise are imaginary.
+press `]` a few times to get to the eastern part of the loop sooner. The panel at the top left shows the
+UAV's instruments and whether the post sees it; the credits of the map data are at the bottom left (`C`: in full). The
+units, the post and the exercise are imaginary.
 
 The demo publishes its units on the network from the start (DIS on UDP multicast `239.1.2.3`, port 3000); step 5
 says more. On Linux, the console lines about `libasound` / `libpulse` and "All audio drivers failed" are harmless (no
@@ -85,10 +86,11 @@ Things to try:
 |---|---|
 | `]` (a few times) | speed the simulation up to 16× |
 | Tab | camera on the next unit; left drag orbits, the wheel zooms |
-| V | viewshed: what the air defence post can see at the UAV's height above ground (green: in view, red: hidden; on the terrain and the map) |
+| V | viewshed: what the air defence post can see at the UAV's height above ground (orange: in view; on the land and the map) |
 | M | large map; drag to pan, wheel to zoom |
 | R, then R again after a minute | record the DIS traffic |
 | P | play the recording back (translucent units); Space, Left / Right, Up / Down; P again returns to live |
+| C | full credits of the map data and the models |
 | F1 | all keys |
 
 If the window shows "godot-sim-demo cannot start" instead, it lists what is missing; see Troubleshooting below.

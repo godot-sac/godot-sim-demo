@@ -9,13 +9,22 @@ All notable changes to this project are documented here. Versions follow [semver
 
 ### Fixed
 - The UAV does not run out of fuel: the showcase can stay open for hours.
+- A replayed UAV (or one of another showcase on the network) is drawn as the UAV, not as a large jet.
 - The follow camera could lose a fast target from a close view (its lag grew with speed and time scale).
 - The add-on check of `demo/main.tscn` saw no script add-on in an exported game (scripts are remapped there).
 
 ### Changed
+- New look: a sky with clouds, haze, ambient occlusion and warmer light; detailed models for the UAV, the vehicles and
+  the patrol boat in their own paint; the camera is closer to the UAV and looks at land units from a side where no
+  building hides them.
+- An instrument panel (airspeed, altitude, height above ground, heading, route progress), a line for the air defence
+  post's view of the UAV and a status strip replace the text in the corner. The data credits take one line; `C` shows
+  them in full.
+- The viewshed is one light colour with an outline, only where the UAV would be seen and not on the sea.
+- The map keeps to the area the terrain covers and fits its content again when it changes size.
+- The 60 km terrain package is used when it is installed (before: only with `--terrain 60km`).
 - The tactical map shows the terrain's satellite picture, with the water coloured from the package's mask, under the
-  symbols (with a godot-milsymbol that has background images; plain as before with 0.1.0). The viewshed's colours are
-  lighter, so the picture stays readable.
+  symbols (with a godot-milsymbol that has background images; plain as before with 0.1.0).
 - The UAV flies godot-jsbsim's own `TUAV` model, drawn at its size, when the installed godot-jsbsim has it, else the
   J3Cub as before.
 - Scenario positions (units, UAV route and start, air defence post, control measures) are WGS84 latitude /

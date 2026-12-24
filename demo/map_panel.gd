@@ -4,7 +4,9 @@ extends PanelContainer
 ## control measures, and an overlay with the UAV route and track, the line of sight and the viewshed footprint.
 ## Scene positions are converted with the terrain (GeoTerrain.global_to_geodetic), so the map and the 3D view agree.
 
-const SMALL := Vector2(460, 360)
+const SMALL := Vector2(440, 340)
+const SMALL_SYMBOLS := 22.0
+const LARGE_SYMBOLS := 34.0
 const TRAIL_POINTS := 400
 
 var map: TacticalMap2D
@@ -28,9 +30,15 @@ func setup(p_terrain: GeoTerrain) -> void:
 	anchor_right = 1.0
 	anchor_top = 1.0
 	anchor_bottom = 1.0
-	_resize()
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color(0.04, 0.07, 0.1, 0.85)
+	frame.border_color = Color(1, 1, 1, 0.22)
+	frame.set_border_width_all(1)
+	frame.set_corner_radius_all(6)
+	frame.set_content_margin_all(3)
+	add_theme_stylebox_override("panel", frame)
 	map = TacticalMap2D.new()
-	map.symbol_size = 30.0
+	map.symbol_size = SMALL_SYMBOLS
 	map.label_limit = 60
 	add_child(map)
 	for layer: String in ["Control measures", "Friendly", "Opposing", "Remote", "Replay"]:
@@ -41,6 +49,7 @@ func setup(p_terrain: GeoTerrain) -> void:
 	map.move_child(_under, 0)  # after the background, before the symbol layers
 	_overlay = _layer_control(_draw_overlay)
 	_add_satellite_picture()
+	_resize()
 
 
 ## The terrain's satellite picture under the symbols (dimmed, so they stand out). The godot-milsymbol 0.1.0 release has
@@ -57,7 +66,7 @@ func _add_satellite_picture() -> void:
 	var corners := PackedVector2Array()
 	for key: String in ["nw", "ne", "se", "sw"]:
 		corners.append(Vector2(meta.corners[key].longitude, meta.corners[key].latitude))
-	map.call("add_background", "satellite", ImageTexture.create_from_image(picture), corners, Color(0.5, 0.52, 0.55))
+	map.call("add_background", "satellite", ImageTexture.create_from_image(picture), corners, Color(0.64, 0.7, 0.72))
 	if meta.has("water"):
 		var sea := Image.load_from_file(ProjectSettings.globalize_path(folder.path_join(meta.water.file)))
 		if sea:
@@ -82,17 +91,31 @@ static func _mask_texture(mask: Image) -> ImageTexture:
 ## Toggles between the corner panel and a large map.
 func toggle_size() -> void:
 	_large = not _large
+	map.symbol_size = LARGE_SYMBOLS if _large else SMALL_SYMBOLS
 	_resize()
+	fit.call_deferred()
 
 
 func _resize() -> void:
 	var size_px := SMALL
 	if _large:
-		size_px = get_viewport_rect().size * Vector2(0.62, 0.72)
+		size_px = get_viewport_rect().size * Vector2(0.64, 0.82)
 	offset_left = -size_px.x - 12.0
 	offset_top = -size_px.y - 12.0
 	offset_right = -12.0
 	offset_bottom = -12.0
+
+
+## Shows all units and control measures, but no more than the terrain package covers, so that the picture fills the map.
+func fit() -> void:
+	map.zoom_to_content(24.0)
+	var half := terrain.package.size_m * 0.5
+	var scale := minf(map.meters_per_pixel_at(map.center_latitude), 2.0 * half / maxf(map.size.x, map.size.y))
+	var center := terrain.to_package_local(terrain.geodetic_to_global(map.center_latitude, map.center_longitude, 0.0))
+	var room := (Vector2(half, half) - map.size * 0.5 * scale).max(Vector2.ZERO)
+	var g := geodetic(terrain.from_package_local(Vector3(clampf(center.x, -room.x, room.x), 0.0,
+			clampf(center.z, -room.y, room.y))))
+	map.center_on(g[0], g[1], scale)
 
 
 func geodetic(p: Vector3) -> PackedFloat64Array:

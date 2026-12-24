@@ -25,9 +25,9 @@ cover © ESA WorldCover project 2021 (CC BY 4.0). Canopy height: ETH Global Cano
 | Part | Add-on | In the scene |
 |---|---|---|
 | Flight dynamics | godot-jsbsim | `JSBSimAircraft` with the TUAV model (a generic small UAV; the J3Cub with godot-jsbsim 0.1.0), flown by `JSBSimAutopilot` around a loop of six waypoints over the Bosphorus and the Çamlıca hills, each 180 m above the highest building, tree or ground on the leg to it; the terrain is the aircraft's ground. |
-| Terrain | godot-geo | `GeoTerrain` package of Üsküdar (10 × 10 km at 5 m: Copernicus DEM, Sentinel-2, OpenStreetMap buildings, roads and water, ESA WorldCover ground detail, ETH canopy trees), in the same local frame as DIS and JSBSim; the 60 × 60 km package of the same area can be chosen with `--terrain 60km`. |
+| Terrain | godot-geo | `GeoTerrain` package of Üsküdar (10 × 10 km at 5 m: Copernicus DEM, Sentinel-2, OpenStreetMap buildings, roads and water, ESA WorldCover ground detail, ETH canopy trees), in the same local frame as DIS and JSBSim; the 60 × 60 km package of the same area is used instead when it is installed. |
 | DIS | godot-dis | `DisNetwork` (multicast 239.1.2.3, exercise 1), a `DisEntity` on the aircraft, on each land unit (driving on the streets, heights from `GeoTerrain.height_at`) and on a patrol boat on the sea surface, `DisEntityManager` for entities of other simulations on the same exercise. |
-| Line of sight | godot-geo | `line_of_sight` from the opposing air defence post to the UAV five times a second on a worker thread; terrain, buildings and tree crowns block (red: in view, yellow: up to what hides it). `V` computes the viewshed for the UAV's height above ground on a worker thread and draws it on the terrain and the map. |
+| Line of sight | godot-geo | `line_of_sight` from the opposing air defence post to the UAV five times a second on a worker thread; terrain, buildings and tree crowns block (red: in view, yellow: up to what hides it). `V` computes the viewshed for the UAV's height above ground on a worker thread and draws it on the terrain and the map (orange: the UAV would be in view; the sea stays clear). |
 | Tactical map | godot-milsymbol | `TacticalMap2D` with MIL-STD-2525D symbols (from the DIS entity types), a phase line, boundary, axis of advance, objective, named area of interest and engagement area, the route, the track and the line of sight. |
 | Record and playback | godot-dis | `R` records the DIS traffic with `DisRecorder` (pcapng, opens in Wireshark); `P` plays it back with `DisPlayer` into a separate entity manager: the replayed units appear translucent in 3D and on the map, with speed, pause and seek. |
 
@@ -40,16 +40,16 @@ cover © ESA WorldCover project 2021 (CC BY 4.0). Canopy height: ETH Global Cano
   optionally the 60 × 60 km package (`terrain/uskudar`, 245 MB download, 234 MB unpacked, about 1.3 GB of video
   memory).
 - Python 3.8+ for the setup scripts (standard library only), or unpack the release zips by hand.
-- A GPU with Vulkan. Frame times measured at 1920 × 1080 on an RTX 4080 (Windows 11, vsync off, one lap of the route
-  at 8× with the camera following the UAV over the city):
+- A GPU with Vulkan. Frame times measured at 1920 × 1080 on an RTX 4080 (Windows 11, vsync off, 400 s of the
+  route at 16× with the camera following the UAV over the city, other programs running):
 
   | Terrain | Median | 95th percentile | 99th percentile |
   |---|---|---|---|
-  | `uskudar_10km`, all layers (default) | 2.8 ms (360 fps) | 3.7 ms | 5.6 ms |
-  | `uskudar_10km`, `--no-layers` | 2.1 ms (480 fps) | 3.7 ms | 4.2 ms |
-  | `uskudar` (60 km), all layers | 4.2 ms (240 fps) | 11.9 ms | 21.7 ms |
+  | `uskudar_10km`, all layers | 3.7 ms (270 fps) | 6.9 ms | 13.8 ms |
+  | `uskudar_10km`, `--no-layers` | 2.8 ms (360 fps) | 3.7 ms | 4.2 ms |
+  | `uskudar` (60 km), all layers | 5.0 ms (200 fps) | 13.8 ms | 23.4 ms |
 
-  `<godot> --path . --resolution 1920x1080 -- --no-vsync --time-scale 8 --seconds 540` prints the same line for
+  `<godot> --path . --resolution 1920x1080 -- --no-vsync --time-scale 16 --seconds 400` prints the same line for
   your machine.
 
 ## Installation
@@ -83,13 +83,14 @@ godot --path .
 | R | start / stop recording (`user://showcase.pcapng`) |
 | P | playback of the last recording / back to live; in playback Space, Left / Right (10 s), Up / Down (speed), Home |
 | F1, F12, Esc | help, screenshot, quit |
+| C | full credits of the map data and the models |
 
 Command line options (after `--`):
 
 | Option | |
 |---|---|
 | `--port N` | DIS port (default 3000) |
-| `--terrain PACKAGE` | `10km` (default, `res://terrain/uskudar_10km`), `60km` (`res://terrain/uskudar`) or a package folder |
+| `--terrain PACKAGE` | `10km` (`res://terrain/uskudar_10km`), `60km` (`res://terrain/uskudar`) or a package folder; default: 60 km if installed, else 10 km |
 | `--no-layers` | terrain without buildings, trees and roads (slower computers) |
 | `--no-vsync` | draw as fast as possible; the frame times are printed at the end of every run |
 | `--time-scale X` | simulation speed |

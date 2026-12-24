@@ -44,7 +44,7 @@ full-resolution video of the tour, belong on the GitHub release as assets, not i
 ## Attribution
 Every image shows the terrain package's data (Copernicus DEM and Sentinel-2, OpenStreetMap / Overture Maps
 buildings, roads and water, ESA WorldCover, ETH canopy height, GHSL building heights), so its notices must stay
-visible: the scene draws them in the lower left corner on a dark box (from the package's `attribution`), the preview
-image carries a shortened two-line version along the bottom edge (it covers the scene's own text, which the crop
+visible: the scene draws one line of credits in the lower left corner (`C` shows the full notices from the package's
+`attribution`), the preview image carries a shortened two-line version along the bottom edge (it covers the scene's own text, which the crop
 would cut), and the README repeats them under its picture. At GIF size the in-scene text is too small to read, so
 the release notes carry the same lines next to the animation.
