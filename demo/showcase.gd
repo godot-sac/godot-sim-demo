@@ -320,6 +320,7 @@ func _spawn_uav() -> void:
 	if not aircraft.is_started():
 		_fail("cannot start the flight model: " + aircraft.get_fdm().get_last_error())
 		return
+	aircraft.get_fdm().set_property("propulsion/fuel_freeze", 1.0)  # the loop has no end: do not run dry
 	aircraft.crashed.connect(func(reason: String) -> void: _say("UAV crashed: " + reason))
 	aircraft.failed.connect(func(reason: String) -> void: _say("Flight model failed: " + reason))
 

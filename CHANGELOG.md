@@ -8,6 +8,7 @@ All notable changes to this project are documented here. Versions follow [semver
   Windows and Linux with the add-ons' release zips and the terrain package next to the executable.
 
 ### Fixed
+- The UAV does not run out of fuel: the showcase can stay open for hours.
 - The follow camera could lose a fast target from a close view (its lag grew with speed and time scale).
 - The add-on check of `demo/main.tscn` saw no script add-on in an exported game (scripts are remapped there).
 
