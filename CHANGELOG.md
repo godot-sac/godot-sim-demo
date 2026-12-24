@@ -12,6 +12,9 @@ All notable changes to this project are documented here. Versions follow [semver
 - The add-on check of `demo/main.tscn` saw no script add-on in an exported game (scripts are remapped there).
 
 ### Changed
+- The tactical map shows the terrain's satellite picture, with the water coloured from the package's mask, under the
+  symbols (with a godot-milsymbol that has background images; plain as before with 0.1.0). The viewshed's colours are
+  lighter, so the picture stays readable.
 - The UAV flies godot-jsbsim's own `TUAV` model, drawn at its size, when the installed godot-jsbsim has it, else the
   J3Cub as before.
 - Scenario positions (units, UAV route and start, air defence post, control measures) are WGS84 latitude /

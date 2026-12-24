@@ -156,7 +156,7 @@ func _viewshed_done(image: Image, ms: float) -> void:
 	last_viewshed = image
 	last_viewshed_rect = terrain.viewshed_rect(eye, VIEWSHED_RADIUS)
 	last_viewshed_ms = ms
-	var colors := GeoVisibility.viewshed_colors(image)
+	var colors := GeoVisibility.viewshed_colors(image, Color(0.15, 0.9, 0.25, 0.4), Color(0.9, 0.15, 0.1, 0.22))
 	if viewshed_on:
 		terrain.set_overlay(colors, last_viewshed_rect)
 	viewshed_ready.emit(colors, last_viewshed_rect)

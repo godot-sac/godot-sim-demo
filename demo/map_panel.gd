@@ -40,6 +40,43 @@ func setup(p_terrain: GeoTerrain) -> void:
 	_under = _layer_control(_draw_under)
 	map.move_child(_under, 0)  # after the background, before the symbol layers
 	_overlay = _layer_control(_draw_overlay)
+	_add_satellite_picture()
+
+
+## The terrain's satellite picture under the symbols (dimmed, so they stand out). The godot-milsymbol 0.1.0 release has
+## no background images yet: there the map stays plain.
+func _add_satellite_picture() -> void:
+	if not map.has_method("add_background"):
+		return
+	var folder := terrain.package_path
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("terrain.json")))
+	var picture := Image.load_from_file(ProjectSettings.globalize_path(folder.path_join(meta.color.file)))
+	if picture == null:
+		return
+	picture.generate_mipmaps()
+	var corners := PackedVector2Array()
+	for key: String in ["nw", "ne", "se", "sw"]:
+		corners.append(Vector2(meta.corners[key].longitude, meta.corners[key].latitude))
+	map.call("add_background", "satellite", ImageTexture.create_from_image(picture), corners, Color(0.5, 0.52, 0.55))
+	if meta.has("water"):
+		var sea := Image.load_from_file(ProjectSettings.globalize_path(folder.path_join(meta.water.file)))
+		if sea:
+			map.call("add_background", "sea", _mask_texture(sea), corners, Color(0.1, 0.24, 0.38, 0.8))
+
+
+## White with the mask as its opacity, small enough for the map (the package's water mask has up to 16 million pixels).
+static func _mask_texture(mask: Image) -> ImageTexture:
+	mask.convert(Image.FORMAT_L8)
+	mask.resize(512, 512, Image.INTERPOLATE_TRILINEAR)
+	var opacity := mask.get_data()
+	var bytes := PackedByteArray()
+	bytes.resize(512 * 512 * 2)
+	bytes.fill(255)
+	for i in 512 * 512:
+		bytes[2 * i + 1] = opacity[i]
+	var image := Image.create_from_data(512, 512, false, Image.FORMAT_LA8, bytes)
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
 
 
 ## Toggles between the corner panel and a large map.
