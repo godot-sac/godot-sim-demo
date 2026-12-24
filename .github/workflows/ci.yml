@@ -45,6 +45,8 @@ jobs:
           echo "GODOT=$PWD/godot_bin/${{ matrix.godot_exe }}" >> "$GITHUB_ENV"
       - name: Fetch the add-ons and the terrain package
         run: python tools/fetch_addons.py --godot "$GODOT"
+      - name: Tests of the sun, moon and weather reports
+        run: '"$GODOT" --headless --path . -s tests/test_conditions.gd'
       - name: Self-test
         run: |
           set -o pipefail

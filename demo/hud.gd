@@ -20,6 +20,9 @@ var _sight_state: Label
 var _sight_detail: Label
 var _strip: Label
 var _record: Label
+var _conditions: Label
+var _conditions_panel: ShowcaseConditionsPanel
+var _fill_clock := 0.0
 var _toast: PanelContainer
 var _toast_text: Label
 var _help: PanelContainer
@@ -96,9 +99,13 @@ func _build_strip() -> void:
 	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
-	panel.add_child(row)
+	var box := _column(panel)
+	box.add_child(row)
+	row.alignment = BoxContainer.ALIGNMENT_END
 	_record = _label(row, 13, DANGER)
 	_strip = _label(row, 13, Color(1, 1, 1, 0.85))
+	_conditions = _label(box, 13, Color(1, 1, 1, 0.85))
+	_conditions.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 
 func _build_toast() -> void:
@@ -149,6 +156,31 @@ func show_status(text: String, recording: String) -> void:
 	_strip.text = text
 	_record.text = recording
 	_record.visible = not recording.is_empty()
+
+
+func show_conditions(text: String) -> void:
+	_conditions.text = text
+
+
+func add_conditions(conditions: ShowcaseConditions) -> void:
+	_conditions_panel = ShowcaseConditionsPanel.new()
+	_conditions_panel.visible = false
+	add_child(_conditions_panel)
+	_conditions_panel.setup(conditions, _flat(Color(PANEL, 0.86), 8, Vector2(14, 10)))
+	_conditions_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
+	_conditions_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_conditions_panel.offset_top = 84.0
+
+
+func toggle_conditions() -> void:
+	_conditions_panel.visible = not _conditions_panel.visible
+
+
+func _process(delta: float) -> void:
+	_fill_clock -= delta
+	if _conditions_panel and _conditions_panel.visible and _fill_clock <= 0.0:
+		_fill_clock = 0.5
+		_conditions_panel.fill()
 
 
 func show_message(text: String) -> void:

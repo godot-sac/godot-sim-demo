@@ -29,6 +29,7 @@ cover © ESA WorldCover project 2021 (CC BY 4.0). Canopy height: ETH Global Cano
 | DIS | godot-dis | `DisNetwork` (multicast 239.1.2.3, exercise 1), a `DisEntity` on the aircraft, on each land unit (driving on the streets, heights from `GeoTerrain.height_at`) and on a patrol boat on the sea surface, `DisEntityManager` for entities of other simulations on the same exercise. |
 | Line of sight | godot-geo | `line_of_sight` from the opposing air defence post to the UAV five times a second on a worker thread; terrain, buildings and tree crowns block (red: in view, yellow: up to what hides it). `V` computes the viewshed for the UAV's height above ground on a worker thread and draws it on the terrain and the map (orange: the UAV would be in view; the sea stays clear). |
 | Tactical map | godot-milsymbol | `TacticalMap2D` with MIL-STD-2525D symbols (from the DIS entity types), a phase line, boundary, axis of advance, objective, named area of interest and engagement area, the route, the track and the line of sight. |
+| Date, time and weather | this project | Sun and moon for any date (1950 to 2050), clouds, fog, rain and snow; the reported wind acts on the UAV. Real weather is read from the airport's METAR and TAF (US National Weather Service, public domain, no key), only when asked for with `L`, `T` or an option; a forecast reaches about a day ahead, for later dates choose the weather. Sight lines do not take fog into account. |
 | Record and playback | godot-dis | `R` records the DIS traffic with `DisRecorder` (pcapng, opens in Wireshark); `P` plays it back with `DisPlayer` into a separate entity manager: the replayed units appear translucent in 3D and on the map, with speed, pause and seek. |
 
 ![Playback of a recording](docs/images/playback.jpg)
@@ -45,9 +46,9 @@ cover © ESA WorldCover project 2021 (CC BY 4.0). Canopy height: ETH Global Cano
 
   | Terrain | Median | 95th percentile | 99th percentile |
   |---|---|---|---|
-  | `uskudar_10km`, all layers | 3.7 ms (270 fps) | 6.9 ms | 13.8 ms |
+  | `uskudar_10km`, all layers | 3.7 ms (270 fps) | 8.3 ms | 23.1 ms |
   | `uskudar_10km`, `--no-layers` | 2.8 ms (360 fps) | 3.7 ms | 4.2 ms |
-  | `uskudar` (60 km), all layers | 5.0 ms (200 fps) | 13.8 ms | 23.4 ms |
+  | `uskudar` (60 km), all layers | 4.6 ms (220 fps) | 11.5 ms | 28.3 ms |
 
   `<godot> --path . --resolution 1920x1080 -- --no-vsync --time-scale 16 --seconds 400` prints the same line for
   your machine.
@@ -79,6 +80,8 @@ godot --path .
 | Left drag, wheel | orbit, zoom (over the map: pan, zoom the map) |
 | `[` `]` | simulation slower / faster (up to 16×) |
 | V | viewshed of the air defence post |
+| T | date, time and weather |
+| L | the present date and time with the real weather (internet) |
 | M | large / small map |
 | R | start / stop recording (`user://showcase.pcapng`) |
 | P | playback of the last recording / back to live; in playback Space, Left / Right (10 s), Up / Down (speed), Home |
@@ -94,6 +97,10 @@ Command line options (after `--`):
 | `--no-layers` | terrain without buildings, trees and roads (slower computers) |
 | `--no-vsync` | draw as fast as possible; the frame times are printed at the end of every run |
 | `--time-scale X` | simulation speed |
+| `--live` | the present date and time with the real weather |
+| `--time T` | local date and time such as `2026-12-24T20:05`, or `now` |
+| `--weather NAME` | `real`, `clear`, `fair` (default), `overcast`, `rain`, `storm`, `fog`, `snow` |
+| `--metar "TEXT"`, `--station ICAO` | weather from the text of a report; airport of the real weather (default `LTFJ`) |
 | `--record FILE`, `--replay FILE` | record from the start; open a recording in playback mode |
 | `--viewshed` | start with the viewshed on |
 | `--seconds N`, `--screenshot FILE` | quit after N game seconds (in playback: recording seconds), save a screenshot first |

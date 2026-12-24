@@ -7,6 +7,13 @@ All notable changes to this project are documented here. Versions follow [semver
 - Export presets (Windows, Linux) and [docs/export.md](docs/export.md): the exported showcase passes `--check 480` on
   Windows and Linux with the add-ons' release zips and the terrain package next to the executable.
 
+- Date and time: the sun and the moon stand where they do over Istanbul for any date from 1950 to 2050, with dusk, stars,
+  the phase of the moon and city lights (these need a godot-geo newer than 0.3.1). `T` opens the controls; `--time`.
+- Weather: clouds, fog, rain, snow, and the wind the UAV flies in. Real weather comes from the METAR (now) and TAF
+  (the next day or so) of Istanbul Sabiha Gökçen, or `--station`; `L` sets the present time with it, `--live`,
+  `--weather`, `--metar`. The network is used only then; without it there are seven kinds of weather to choose from.
+- `tests/test_conditions.gd`: positions against PyEphem, reading of reports.
+
 ### Fixed
 - The UAV does not run out of fuel: the showcase can stay open for hours.
 - A replayed UAV (or one of another showcase on the network) is drawn as the UAV, not as a large jet.

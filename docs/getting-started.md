@@ -87,6 +87,8 @@ Things to try:
 | `]` (a few times) | speed the simulation up to 16× |
 | Tab | camera on the next unit; left drag orbits, the wheel zooms |
 | V | viewshed: what the air defence post can see at the UAV's height above ground (orange: in view; on the land and the map) |
+| T | date, time and weather: any day and hour, seven kinds of weather or the real one |
+| L | now, with the real weather of Istanbul (needs internet) |
 | M | large map; drag to pan, wheel to zoom |
 | R, then R again after a minute | record the DIS traffic |
 | P | play the recording back (translucent units); Space, Left / Right, Up / Down; P again returns to live |

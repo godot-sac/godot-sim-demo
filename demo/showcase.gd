@@ -17,6 +17,11 @@ extends Node3D
 ##   --time-scale X      simulation speed (1 to 16)
 ##   --record FILE       record from the start (default file for R: user://showcase.pcapng)
 ##   --replay FILE       open a recording in playback mode
+##   --live              the present date and time with the real weather (internet; key L)
+##   --time T            local date and time, such as 2026-12-24T20:05, or now (default: an afternoon in October)
+##   --weather NAME      real, clear, fair (default), overcast, rain, storm, fog or snow
+##   --metar "TEXT"      weather from the text of an aviation weather report
+##   --station ICAO      airport of the real weather (default LTFJ, Istanbul Sabiha Gökçen)
 ##   --viewshed          start with the viewshed overlay on
 ##   --seconds N         quit after N game seconds
 ##   --screenshot FILE   save a PNG before quitting (needs a window)
@@ -30,10 +35,8 @@ extends Node3D
 
 const PACKAGES := {"10km": "res://terrain/uskudar_10km", "60km": "res://terrain/uskudar"}
 const OPTIONS := ["port", "terrain", "no-layers", "no-vsync", "time-scale", "record", "replay", "viewshed", "seconds",
-		"screenshot", "tour", "capture", "check", "report"]
+		"screenshot", "tour", "capture", "check", "report", "live", "time", "weather", "metar", "station"]
 const DEFAULT_RECORDING := "user://showcase.pcapng"
-const SUN_ELEVATION := 34.0
-const SUN_AZIMUTH := 205.0
 const TRAIL_INTERVAL := 2.0
 const REPLAY_SPEEDS := [0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0]
 ## --tour: [seconds after the start (wall clock), key, shift]. Fast-forwards the first three minutes of the route at
@@ -52,6 +55,8 @@ const FRAME_HISTORY := 200000
 ## The line that is always on the screen; C shows the full notices.
 const CREDITS := "© OpenStreetMap contributors (ODbL), Overture Maps · Copernicus DEM © DLR / Airbus, Sentinel-2 · " \
 		+ "ESA WorldCover · ETH canopy height · GHSL     C  full credits"
+const MONTHS := ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+		"November", "December"]
 ## Key, tab, what it does; the last line is a note.
 const HELP := """Tab / Shift+Tab\tcamera on the next / previous unit (UAV first)
 Left drag, wheel\torbit, zoom (over the map: pan, zoom the map)
@@ -61,6 +66,8 @@ M\tlarge / small map
 R\tstart / stop recording DIS traffic (%s)
 P\tplayback of the last recording / back to live
 Space, arrows, Home\tin playback: pause, 10 s back / on, speed, start
+T\tdate, time and weather
+L\tnow, with the real weather (internet)
 C\tcredits of the map data and models
 F1, F12, Esc\tthis help, screenshot, quit
 user:// is Godot's user data folder of this project; the console prints the full paths."""
@@ -76,6 +83,7 @@ user:// is Godot's user data folder of this project; the console prints the full
 @onready var camera: ShowcaseOrbitCamera = $Camera
 @onready var hud: ShowcaseHud = $HUD/Hud
 
+var conditions: ShowcaseConditions
 var aircraft: JSBSimAircraft
 var uav_visual: Node3D
 var autopilot: JSBSimAutopilot
@@ -124,7 +132,8 @@ func _ready() -> void:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	if not _load_terrain():
 		return
-	_place_sun()
+	if not _setup_conditions():
+		return
 	network.port = port
 	network.share_port = true  # next to the other demos on this computer
 	$Replay/ReplayNetwork.port = port
@@ -152,10 +161,13 @@ func _ready() -> void:
 	_update_map()
 	map.fit.call_deferred()  # once the panel has its size
 
+	conditions.aircraft = aircraft
+	conditions.set_time(conditions.time)  # the wind reaches the aircraft
+	hud.add_conditions(conditions)
 	hud.set_help(HELP % DEFAULT_RECORDING)
 	hud.set_credits(CREDITS, "\n".join(terrain.attribution()) + "\nDIS enumerations: SISO-REF-010, reprinted with "
 			+ "permission from SISO Inc.  Symbols: MIL-STD-2525D (godot-milsymbol, after milsymbol).  Flight model: "
-			+ "JSBSim %s (LGPL-2.1)." % ("TUAV, a generic small UAV" if aircraft.aircraft == "TUAV"
+			+ "JSBSim %s (LGPL-2.1).  Real weather: METAR and TAF from the US National Weather Service." % ("TUAV, a generic small UAV" if aircraft.aircraft == "TUAV"
 			else "J3Cub, standing in for a UAV"))
 	_targets = [aircraft as Node3D]
 	for u in units:
@@ -184,6 +196,8 @@ func _ready() -> void:
 		if _options.has("capture"):
 			_capture_dir = str(_options.capture)
 			DirAccess.make_dir_recursive_absolute(_capture_dir)
+	conditions.service.updated.connect(func() -> void:
+			print("showcase: %s (%s)" % [_conditions_text(), conditions.origin]))
 	get_window().title = "godot-sim-demo — UAV, DIS, terrain, tactical map"
 	print("showcase: terrain %s, DIS 239.1.2.3:%d exercise 1 site %d, route %d waypoints, highest %.0f m (ellipsoid)" % [
 			terrain.package_path, port, network.site_id, route.size(), route_height])
@@ -215,11 +229,39 @@ func _load_terrain() -> bool:
 	return true
 
 
-func _place_sun() -> void:
-	var el := deg_to_rad(SUN_ELEVATION)
-	var az := deg_to_rad(SUN_AZIMUTH)
-	var to_sun := Vector3(sin(az) * cos(el), sin(el), -cos(az) * cos(el))
-	$Sun.basis = Basis.looking_at(-to_sun, Vector3.UP)
+## Date, time and weather from the options; false after a wrong one.
+func _setup_conditions() -> bool:
+	conditions = ShowcaseConditions.new()
+	conditions.name = "Conditions"
+	add_child(conditions)
+	conditions.setup(terrain, $WorldEnvironment.environment, $Sun, str(_options.get("station", "LTFJ")).to_upper())
+	if _options.has("live") or str(_options.get("time", "")) == "now":
+		conditions.set_now()
+	elif _options.has("time"):
+		var at := ShowcaseConditions.from_local(str(_options.time))
+		if is_nan(at):
+			_fail("--time needs a local date and time such as 2026-12-24T20:05, or now")
+			return false
+		conditions.set_time(at)
+	var wanted := "real" if _options.has("live") else str(_options.get("weather", "")).to_lower()
+	if _options.has("metar"):
+		if not conditions.set_report(str(_options.metar)):
+			_fail("--metar needs the text of a report in quotes, such as \"LTFJ 241650Z 03011KT CAVOK 10/07 Q1014\"")
+			return false
+	elif wanted == "real":
+		conditions.set_source(ShowcaseConditions.LIVE)
+	elif wanted != "":
+		if not ShowcaseWeather.PRESETS.has(wanted.capitalize()):
+			_fail("--weather needs real, " + ", ".join(ShowcaseWeather.PRESETS.keys()).to_lower())
+			return false
+		conditions.set_source(wanted.capitalize())
+	return true
+
+
+func _conditions_text() -> String:
+	var local := conditions.local_datetime()
+	return "%d %s %d  %02d:%02d     %s" % [local.day, MONTHS[local.month - 1], local.year, local.hour, local.minute,
+			conditions.weather.summary()]
 
 
 func _type_info(entity_type: PackedInt32Array, force: int) -> Dictionary:
@@ -402,6 +444,8 @@ func _process(delta: float) -> void:
 		_frame_ms = _frame_ms.slice(FRAME_HISTORY / 2)
 	if _tour_clock >= 0.0:
 		_advance_tour(delta)
+	if not replaying:
+		conditions.advance(delta * time_scale)
 	if replaying and _quit_at >= 0.0 and player.get_position() >= minf(_quit_at, player.get_duration() - 0.1):
 		_quit_at = -1.0  # --seconds in playback: seconds of the recording
 		_finish(0)
@@ -461,6 +505,7 @@ func _update_hud() -> void:
 				100.0 * sight.exposure()], seen)
 	else:
 		hud.show_sight("", "", false)
+	hud.show_conditions(_conditions_text())
 	hud.show_message(_message if _now() < _message_until else "")
 
 
@@ -520,6 +565,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_toggle_viewshed()
 		KEY_M:
 			map.toggle_size()
+		KEY_T:
+			hud.toggle_conditions()
+		KEY_L:
+			conditions.set_now()
+			conditions.set_source(ShowcaseConditions.LIVE)
 		KEY_R:
 			if replaying:
 				return
