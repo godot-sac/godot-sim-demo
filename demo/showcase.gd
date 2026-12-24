@@ -73,6 +73,7 @@ user:// is Godot's user data folder of this project; the console prints the full
 @onready var banner: Label = $HUD/Banner
 
 var aircraft: JSBSimAircraft
+var uav_visual: Node3D
 var autopilot: JSBSimAutopilot
 var uav_entity: DisEntity
 var units: Array[ShowcaseGroundUnit] = []
@@ -150,13 +151,14 @@ func _ready() -> void:
 	$HUD/Help.text = HELP % DEFAULT_RECORDING
 	$HUD/Attribution.text = "\n".join(terrain.attribution()) + "\nDIS enumerations: SISO-REF-010, reprinted with " \
 			+ "permission from SISO Inc.  Symbols: MIL-STD-2525D (godot-milsymbol, after milsymbol).  Flight model: " \
-			+ "JSBSim J3Cub (LGPL-2.1) standing in for a UAV."
+			+ "JSBSim %s (LGPL-2.1)." % ("TUAV, a generic small UAV" if aircraft.aircraft == "TUAV"
+			else "J3Cub, standing in for a UAV")
 	_targets = [aircraft as Node3D]
 	for u in units:
 		_targets.append(u)
 	_targets.append(ad_post)
 	camera.target = aircraft
-	camera.distance = 90.0
+	camera.distance = _uav_view_distance()
 	camera.snap()
 
 	set_time_scale(float(_options.get("time-scale", 8.0 if _check else 1.0)))
@@ -266,7 +268,18 @@ func _spawn_units() -> void:
 			units.append(unit)
 
 
-## The UAV: JSBSimAircraft (J3Cub flight model) in the air on the route, its autopilot and DIS entity.
+## The UAV's flight model: TUAV, godot-jsbsim's own generic UAV, or the J3Cub where the installed godot-jsbsim does not
+## have it yet (0.1.0).
+static func uav_flight_model() -> String:
+	return "TUAV" if FileAccess.file_exists("res://addons/jsbsim/data/aircraft/TUAV/TUAV.xml") else "J3Cub"
+
+
+## Camera distance at which the UAV fills about the same part of the picture with either model.
+func _uav_view_distance() -> float:
+	return 90.0 * uav_visual.scale.x
+
+
+## The UAV: JSBSimAircraft in the air on the route, its autopilot and DIS entity.
 func _spawn_uav() -> void:
 	var s: Dictionary = ShowcaseScenario.UAV
 	route = ShowcaseScenario.route_points(terrain)
@@ -275,6 +288,7 @@ func _spawn_uav() -> void:
 
 	aircraft = JSBSimAircraft.new()
 	aircraft.name = "UAV"
+	aircraft.aircraft = uav_flight_model()
 	aircraft.origin_latitude = origin.latitude
 	aircraft.origin_longitude = origin.longitude
 	aircraft.origin_height = origin.height
@@ -284,7 +298,10 @@ func _spawn_uav() -> void:
 	aircraft.height = route[0].y
 	aircraft.heading = s.heading
 	aircraft.airspeed = s.speed_kt
-	aircraft.add_child(load("res://demo/uav_model.gd").new())
+	uav_visual = load("res://demo/uav_model.gd").new()
+	if aircraft.aircraft == "TUAV":
+		uav_visual.scale = Vector3.ONE * 4.9 / 14.0  # its wing span over the drawn model's
+	aircraft.add_child(uav_visual)
 	autopilot = JSBSimAutopilot.new()
 	autopilot.name = "Autopilot"
 	aircraft.add_child(autopilot)
@@ -468,7 +485,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var t := _targets[_target_index]
 			camera.target = t
 			if t == aircraft:
-				camera.distance = 90.0
+				camera.distance = _uav_view_distance()
 			else:  # from above the roofs around a unit in the streets
 				camera.distance = 160.0
 				camera.pitch = minf(camera.pitch, -0.5)

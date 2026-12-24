@@ -10,6 +10,7 @@ godot-milsymbol. It distributes no add-on itself; it pins their releases in `add
   (`tools/link_addons.py`); headless self-test `--check`; getting-started guide.
 
 ## Next
-- A UAV flight model of its own in godot-jsbsim to replace the J3Cub stand-in.
+- Pin the add-ons' next releases in `addons.json` (among them godot-jsbsim's own UAV model, which replaces the J3Cub
+  stand-in once it is installed).
 
 Suggestions and bug reports are welcome as issues; see [CONTRIBUTING.md](CONTRIBUTING.md).

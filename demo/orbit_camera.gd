@@ -43,9 +43,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if target == null or not is_instance_valid(target):
 		return
-	_center = _center.lerp(target.global_position, 1.0 - exp(-delta * 8.0))
-	if _center.distance_to(target.global_position) > 2000.0:
-		_center = target.global_position
+	# The view trails a moving target a little, but never by more than 3 % of the distance: a fast or time-scaled
+	# target would leave a close picture.
+	var behind := (_center - target.global_position) * exp(-delta * 8.0)
+	_center = target.global_position + behind.limit_length(distance * 0.03)
 	_apply()
 
 

@@ -1,6 +1,7 @@
 extends Node3D
 ## Simple medium-altitude UAV look built from primitives (long straight wing, slim fuselage, V tail, pusher
-## propeller), looking along −Z. The flight model under it is the J3Cub bundled with godot-jsbsim; see README.
+## propeller), looking along −Z. Drawn with a 14 m wing span; the showcase scales it to its flight
+## model (showcase.gd uav_flight_model()).
 
 const BODY := Color(0.78, 0.8, 0.82)
 const DARK := Color(0.15, 0.15, 0.16)

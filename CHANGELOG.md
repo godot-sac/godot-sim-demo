@@ -8,9 +8,12 @@ All notable changes to this project are documented here. Versions follow [semver
   Windows and Linux with the add-ons' release zips and the terrain package next to the executable.
 
 ### Fixed
+- The follow camera could lose a fast target from a close view (its lag grew with speed and time scale).
 - The add-on check of `demo/main.tscn` saw no script add-on in an exported game (scripts are remapped there).
 
 ### Changed
+- The UAV flies godot-jsbsim's own `TUAV` model, drawn at its size, when the installed godot-jsbsim has it, else the
+  J3Cub as before.
 - Scenario positions (units, UAV route and start, air defence post, control measures) are WGS84 latitude /
   longitude in `demo/scenario.gd`, converted with the loaded terrain package (`ShowcaseScenario.scene_point()`), so
   another package of the area needs no manual conversion.

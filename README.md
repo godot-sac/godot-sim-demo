@@ -24,7 +24,7 @@ cover © ESA WorldCover project 2021 (CC BY 4.0). Canopy height: ETH Global Cano
 
 | Part | Add-on | In the scene |
 |---|---|---|
-| Flight dynamics | godot-jsbsim | `JSBSimAircraft` with the J3Cub model standing in for a UAV, flown by `JSBSimAutopilot` around a loop of six waypoints over the Bosphorus and the Çamlıca hills, each 180 m above the highest building, tree or ground on the leg to it; the terrain is the aircraft's ground. |
+| Flight dynamics | godot-jsbsim | `JSBSimAircraft` with the TUAV model (a generic small UAV; the J3Cub with godot-jsbsim 0.1.0), flown by `JSBSimAutopilot` around a loop of six waypoints over the Bosphorus and the Çamlıca hills, each 180 m above the highest building, tree or ground on the leg to it; the terrain is the aircraft's ground. |
 | Terrain | godot-geo | `GeoTerrain` package of Üsküdar (10 × 10 km at 5 m: Copernicus DEM, Sentinel-2, OpenStreetMap buildings, roads and water, ESA WorldCover ground detail, ETH canopy trees), in the same local frame as DIS and JSBSim; the 60 × 60 km package of the same area can be chosen with `--terrain 60km`. |
 | DIS | godot-dis | `DisNetwork` (multicast 239.1.2.3, exercise 1), a `DisEntity` on the aircraft, on each land unit (driving on the streets, heights from `GeoTerrain.height_at`) and on a patrol boat on the sea surface, `DisEntityManager` for entities of other simulations on the same exercise. |
 | Line of sight | godot-geo | `line_of_sight` from the opposing air defence post to the UAV five times a second on a worker thread; terrain, buildings and tree crowns block (red: in view, yellow: up to what hides it). `V` computes the viewshed for the UAV's height above ground on a worker thread and draws it on the terrain and the map. |
@@ -132,8 +132,9 @@ Each add-on documents its own API in its repository (the release zips hold the a
 | godot-jsbsim | [docs/autopilot.md](https://github.com/godot-sac/godot-jsbsim/blob/main/docs/autopilot.md) |
 | godot-milsymbol | [docs/tactical-map.md](https://github.com/godot-sac/godot-milsymbol/blob/main/docs/tactical-map.md) |
 
-The UAV uses the J3Cub flight model because it is the only aircraft bundled with godot-jsbsim (its licence history
-is clean); the look is a simple UAV model, the performance that of a light aircraft (75 kt, ~2.6 m/s climb).
+The UAV flies godot-jsbsim's `TUAV`, a generic small tactical UAV (4.9 m span, not data of a real aircraft), when the
+installed godot-jsbsim has it. The pinned 0.1.0 release does not: there the J3Cub, a light aircraft, stands in for it.
+Both fly the same route at 75 kt; the look is a simple UAV drawn to the model's size.
 
 ## Development
 Self-test (headless, a few minutes of game time at 8×, exit code 0 when every check passes):

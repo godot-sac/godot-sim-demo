@@ -9,7 +9,7 @@ when you distribute the project with them:
 - **godot-geo** (MIT); the Üsküdar terrain packages contain data from Copernicus DEM, Sentinel-2, OpenStreetMap
   (via Overture Maps), ESA WorldCover, ETH Global Canopy Height and GHSL with the notices below (also in each
   package's `terrain.json`).
-- **godot-jsbsim** (MIT): links JSBSim (LGPL-2.1) dynamically; aircraft data (J3Cub) is LGPL-2.1, see its
+- **godot-jsbsim** (MIT): links JSBSim (LGPL-2.1) dynamically; aircraft data (J3Cub, TUAV) is LGPL-2.1, see its
   `addons/jsbsim/data/LICENSE.md` and the model's `NOTICE.md`.
 - **godot-milsymbol** (MIT): port of milsymbol (MIT, Copyright (c) 2017 Måns Beckman - www.spatialillusions.com);
   control measure tables from Esri joint-military-symbology-xml (Apache-2.0).
